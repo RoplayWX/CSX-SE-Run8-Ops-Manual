@@ -180,12 +180,12 @@ export const TrainSymbols: React.FC<TrainSymbolsProps> = ({ onUseSymbolInRadio }
           </p>
         </div>
         <a
-          href="/assets/aistudio/symbols_13eeb0b2.txt"
+          href="https://railroadfan.com/wiki/index.php/CSX_Train_Symbols"
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-2 self-start sm:self-auto px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors active:scale-[0.98] shrink-0"
         >
-          <span>Source Symbols TXT</span>
+          <span>RailroadFan Symbols Wiki</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>

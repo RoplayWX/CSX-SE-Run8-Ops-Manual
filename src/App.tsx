@@ -247,12 +247,12 @@ export default function App() {
                 Signal Rules PDF
               </a>
               <a
-                href="/assets/aistudio/symbols_13eeb0b2.txt"
+                href="https://railroadfan.com/wiki/index.php/CSX_Train_Symbols"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-slate-900 dark:hover:text-slate-200 underline"
               >
-                Train Symbols TXT
+                Train Symbols Wiki
               </a>
               <a
                 href="/assets/aistudio/Run8_EC1_Form_ff113efe.pdf"
