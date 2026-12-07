@@ -1,0 +1,6 @@
+{
+  "name": "CSX SE Run8 Ops Manual",
+  "description": "Interactive signal glossary, radio call-in builder, dispatcher instructions, and Form EC-1 tool for Run8 CSX SE operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
