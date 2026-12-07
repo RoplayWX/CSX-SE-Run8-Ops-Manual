@@ -1,4 +1,5 @@
 import { LampSpec, SignalCategory, SignalRuleEntry, SignalTerritory, SpeedTier } from '../data/signals';
+import { SymbolSeriesCode, TrainSymbolEntry } from '../data/trainSymbols';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -573,4 +574,119 @@ export function formatEc1TextSummary(form: Ec1FormData): string {
   }
 
   return lines.join('\n');
+}
+
+export type SymbolFrequencyBucket = 'all' | 'daily' | 'as-needed' | 'scheduled' | 'abolished' | 'unspecified';
+export type SymbolStatusFilter = 'all' | 'active' | 'abolished';
+
+export interface TrainSymbolFilterOptions {
+  series: SymbolSeriesCode | 'all';
+  subSeries: string | 'all';
+  frequency: SymbolFrequencyBucket;
+  status: SymbolStatusFilter;
+  railroad: string | 'all';
+  state: string | 'all';
+  query: string;
+}
+
+export function classifySymbolFrequency(
+  frequency: string,
+  abolished?: boolean
+): Exclude<SymbolFrequencyBucket, 'all'> {
+  const f = frequency.trim();
+  if (abolished || /\b(abolished|inactive)\b/i.test(f)) {
+    return 'abolished';
+  }
+  if (!f) {
+    return 'unspecified';
+  }
+  if (/^daily\b/i.test(f)) {
+    return 'daily';
+  }
+  if (/^as[\s-]+needed$/i.test(f)) {
+    return 'as-needed';
+  }
+  return 'scheduled';
+}
+
+export function normalizeRailroadGroup(railroad?: string): string {
+  const r = (railroad ?? '').trim();
+  if (!r) return '';
+  if (r === 'NS' || r === 'Norfolk Southern') return 'Norfolk Southern (NS)';
+  return r;
+}
+
+const VALID_STATE_CODES = new Set([
+  'AL', 'CT', 'DC', 'DE', 'FL', 'GA', 'IL', 'IN', 'KY', 'LA', 'MA', 'MD',
+  'ME', 'MI', 'MS', 'NC', 'NH', 'NJ', 'NY', 'OH', 'ON', 'PA', 'QC', 'SC',
+  'TN', 'VA', 'WV',
+]);
+
+export function extractStateCodes(origin: string, destination: string): string[] {
+  const combined = `${origin} | ${destination}`;
+  const found = new Set<string>();
+  const re = /,\s*([A-Z]{2})\b/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(combined)) !== null) {
+    if (VALID_STATE_CODES.has(match[1])) {
+      found.add(match[1]);
+    }
+  }
+  return [...found];
+}
+
+export function filterTrainSymbols(
+  symbols: TrainSymbolEntry[],
+  options: TrainSymbolFilterOptions
+): TrainSymbolEntry[] {
+  const q = options.query.trim().toLowerCase();
+
+  return symbols.filter((entry) => {
+    if (options.series !== 'all' && entry.series !== options.series) {
+      return false;
+    }
+    if (options.subSeries !== 'all' && entry.subSeries !== options.subSeries) {
+      return false;
+    }
+    if (options.status === 'active' && entry.abolished) {
+      return false;
+    }
+    if (options.status === 'abolished' && !entry.abolished) {
+      return false;
+    }
+    if (options.frequency !== 'all') {
+      if (classifySymbolFrequency(entry.frequency, entry.abolished) !== options.frequency) {
+        return false;
+      }
+    }
+    if (options.railroad !== 'all') {
+      if (normalizeRailroadGroup(entry.railroad) !== options.railroad) {
+        return false;
+      }
+    }
+    if (options.state !== 'all') {
+      const states = extractStateCodes(entry.origin, entry.destination);
+      if (!states.includes(options.state)) {
+        return false;
+      }
+    }
+    if (q.length > 0) {
+      const haystack = [
+        entry.symbol,
+        entry.origin,
+        entry.destination,
+        entry.frequency,
+        entry.notes,
+        entry.formerSymbol ?? '',
+        entry.railroad ?? '',
+        entry.subSeries ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      if (!haystack.includes(q)) {
+        return false;
+      }
+    }
+    return true;
+  });
 }

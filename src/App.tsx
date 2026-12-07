@@ -6,15 +6,16 @@ import { Ec1Form } from './components/Ec1Form';
 import { RadioProcedures } from './components/RadioProcedures';
 import { SignalGlossary } from './components/SignalGlossary';
 import { SpeedLimitsModal } from './components/SpeedLimitsModal';
+import { TrainSymbols } from './components/TrainSymbols';
 import { resolveThemePreference, ThemeMode } from './utils/opsLogic';
 
-type SectionId = 'signals' | 'radio' | 'dispatch' | 'ec1';
+type SectionId = 'signals' | 'symbols' | 'radio' | 'dispatch' | 'ec1';
 
 const THEME_STORAGE_KEY = 'csx_se_theme_v1';
 
 function getInitialSection(): SectionId {
   const hash = window.location.hash.replace('#', '');
-  if (hash === 'radio' || hash === 'dispatch' || hash === 'ec1' || hash === 'signals') {
+  if (hash === 'signals' || hash === 'symbols' || hash === 'radio' || hash === 'dispatch' || hash === 'ec1') {
     return hash;
   }
   return 'signals';
@@ -33,6 +34,7 @@ function getInitialTheme(): ThemeMode {
 export default function App() {
   const [activeSection, setActiveSection] = useState<SectionId>(getInitialSection);
   const [preselectedSignal, setPreselectedSignal] = useState<string | undefined>(undefined);
+  const [preselectedTrainSymbol, setPreselectedTrainSymbol] = useState<string | undefined>(undefined);
   const [speedModalOpen, setSpeedModalOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const themeTimerRef = useRef<number | null>(null);
@@ -86,11 +88,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleUseSymbolInRadio = (trainSymbol: string) => {
+    setPreselectedTrainSymbol(trainSymbol);
+    selectSection('radio');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navItems: Array<{ id: SectionId; label: string; mobileLabel: string }> = [
     { id: 'signals', label: 'Signal Glossary', mobileLabel: 'Signals' },
+    { id: 'symbols', label: 'Train Symbols', mobileLabel: 'Symbols' },
     { id: 'radio', label: 'Radio Call-Ins', mobileLabel: 'Radio' },
     { id: 'dispatch', label: 'Track & Dispatch', mobileLabel: 'Dispatch' },
-    { id: 'ec1', label: 'Form EC-1', mobileLabel: 'Form EC-1' },
+    { id: 'ec1', label: 'Form EC-1', mobileLabel: 'EC-1' },
   ];
 
   return (
@@ -170,10 +179,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* Mobile Navigation Strip (4-column grid, zero clipping on 390px) */}
+          {/* Mobile Navigation Strip (5-column grid, zero clipping on 390px) */}
           <nav
             aria-label="Mobile sections"
-            className="md:hidden border-t border-slate-100 dark:border-slate-800 px-3 py-1.5 grid grid-cols-4 gap-1 bg-white dark:bg-slate-900"
+            className="md:hidden border-t border-slate-100 dark:border-slate-800 px-2.5 py-1.5 grid grid-cols-5 gap-1 bg-white dark:bg-slate-900"
           >
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
@@ -208,8 +217,15 @@ export default function App() {
               {activeSection === 'signals' && (
                 <SignalGlossary onUseSignalInRadio={handleUseSignalInRadio} />
               )}
+              {activeSection === 'symbols' && (
+                <TrainSymbols onUseSymbolInRadio={handleUseSymbolInRadio} />
+              )}
               {activeSection === 'radio' && (
-                <RadioProcedures key={preselectedSignal ?? 'default'} initialSignalName={preselectedSignal} />
+                <RadioProcedures
+                  key={`${preselectedSignal ?? ''}-${preselectedTrainSymbol ?? ''}`}
+                  initialSignalName={preselectedSignal}
+                  initialTrainSymbol={preselectedTrainSymbol}
+                />
               )}
               {activeSection === 'dispatch' && <DispatchAndGlossary />}
               {activeSection === 'ec1' && <Ec1Form />}
@@ -221,7 +237,7 @@ export default function App() {
         <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>Run8 CSX Southeast Subdivision Operations Reference · Not an official railroad reference</span>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <a
                 href="/assets/aistudio/CSX_Signal_Rules_2_5049bafb.pdf"
                 target="_blank"
@@ -229,6 +245,14 @@ export default function App() {
                 className="hover:text-slate-900 dark:hover:text-slate-200 underline"
               >
                 Signal Rules PDF
+              </a>
+              <a
+                href="/assets/aistudio/symbols_13eeb0b2.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-slate-900 dark:hover:text-slate-200 underline"
+              >
+                Train Symbols TXT
               </a>
               <a
                 href="/assets/aistudio/Run8_EC1_Form_ff113efe.pdf"

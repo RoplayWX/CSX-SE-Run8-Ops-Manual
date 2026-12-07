@@ -11,10 +11,11 @@ import {
 
 interface RadioProceduresProps {
   initialSignalName?: string;
+  initialTrainSymbol?: string;
 }
 
-export function RadioProcedures({ initialSignalName }: RadioProceduresProps) {
-  const [trainSymbol, setTrainSymbol] = useState('CSXT I032-17');
+export function RadioProcedures({ initialSignalName, initialTrainSymbol }: RadioProceduresProps) {
+  const [trainSymbol, setTrainSymbol] = useState(initialTrainSymbol || 'CSXT I032-17');
   const [signalName, setSignalName] = useState(initialSignalName || 'Clear');
   const [location, setLocation] = useState('North Nahunta');
   const [direction, setDirection] = useState<HeadingDirection>('Northbound');

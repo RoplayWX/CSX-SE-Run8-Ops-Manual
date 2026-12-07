@@ -1,17 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  classifySymbolFrequency,
   createEmptyEc1Form,
   createSampleEc1Form,
+  extractStateCodes,
   filterSignalRules,
+  filterTrainSymbols,
   formatEc1TextSummary,
   formatSignalCallIn,
   generateDispatcherBulletinScript,
   getSpeedTierSummary,
   getTrackSideForDirection,
+  normalizeRailroadGroup,
   resolveThemePreference,
 } from './opsLogic';
 import { SIGNAL_RULES } from '../data/signals';
+import { SYMBOL_SERIES_META } from '../data/trainSymbols';
+import { TRAIN_SYMBOLS } from '../data/trainSymbolsData';
 
 test('resolveThemePreference honors explicit saved choice and falls back to system preference', () => {
   assert.equal(resolveThemePreference('dark', false), 'dark');
@@ -148,4 +154,75 @@ test('EC-1 sample and empty forms produce valid summaries', () => {
   assert.match(summary, /1A: OPR ON MAIN 1/);
   assert.match(summary, /9A HEAT WARNING/);
   assert.match(summary, /10: DISPR MESSAGE\(S\) 104, 108/);
+});
+
+test('parsed TRAIN_SYMBOLS covers all 18 series cleanly without HTML remnants or broken splits', () => {
+  assert.equal(SYMBOL_SERIES_META.length, 18);
+  assert.ok(TRAIN_SYMBOLS.length >= 3100);
+
+  const seriesSeen = new Set(TRAIN_SYMBOLS.map((s) => s.series));
+  for (const meta of SYMBOL_SERIES_META) {
+    assert.ok(seriesSeen.has(meta.code), `Missing series ${meta.code}`);
+  }
+
+  const l302 = TRAIN_SYMBOLS.find((s) => s.symbol === 'L302');
+  assert.ok(l302);
+  assert.equal(l302.abolished, true);
+
+  const l614 = TRAIN_SYMBOLS.find((s) => s.symbol === 'L614');
+  assert.ok(l614);
+  assert.match(l614.notes, /L615/);
+  assert.equal(l614.formerSymbol, 'Former F725');
+
+  const y201 = TRAIN_SYMBOLS.find((s) => s.symbol === 'Y201');
+  assert.ok(y201);
+  assert.equal(y201.subSeries, 'Y2xx - 2nd Shift');
+
+  for (const entry of TRAIN_SYMBOLS) {
+    assert.ok(!entry.symbol.includes('<'), `Raw tag in symbol ${entry.symbol}`);
+  }
+});
+
+test('filterTrainSymbols filters accurately by series, subSeries, frequency, railroad, state, status, and query', () => {
+  const intermodalFl = filterTrainSymbols(TRAIN_SYMBOLS, {
+    series: 'I',
+    subSeries: '000 I-series - Intermodal',
+    frequency: 'all',
+    status: 'active',
+    railroad: 'all',
+    state: 'FL',
+    query: 'Tropicana',
+  });
+  assert.ok(intermodalFl.length >= 4);
+  assert.ok(intermodalFl.some((s) => s.symbol === 'I032'));
+
+  const nsForeign = filterTrainSymbols(TRAIN_SYMBOLS, {
+    series: 'all',
+    subSeries: 'all',
+    frequency: 'all',
+    status: 'all',
+    railroad: 'Norfolk Southern (NS)',
+    state: 'all',
+    query: 'Manville',
+  });
+  assert.ok(nsForeign.some((s) => s.symbol === 'F950'));
+  assert.ok(nsForeign.some((s) => s.symbol === 'Z405'));
+
+  const abolishedManifest = filterTrainSymbols(TRAIN_SYMBOLS, {
+    series: 'M',
+    subSeries: 'all',
+    frequency: 'all',
+    status: 'abolished',
+    railroad: 'all',
+    state: 'all',
+    query: 'Barr Yard',
+  });
+  assert.ok(abolishedManifest.some((s) => s.symbol === 'M500'));
+
+  assert.equal(classifySymbolFrequency('As needed'), 'as-needed');
+  assert.equal(classifySymbolFrequency('Daily'), 'daily');
+  assert.equal(classifySymbolFrequency('Mon-Fri'), 'scheduled');
+  assert.equal(classifySymbolFrequency('Daily', true), 'abolished');
+  assert.equal(normalizeRailroadGroup('NS'), 'Norfolk Southern (NS)');
+  assert.deepEqual(extractStateCodes('Waycross, GA', 'Baldwin, FL'), ['GA', 'FL']);
 });
